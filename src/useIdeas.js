@@ -33,6 +33,9 @@ export function useIdeas() {
       createdAt: Date.now(),
       pinned: false,
       done: false,
+      status: "inbox",
+      water: 0,
+      log: [],
       shown: 0,
     };
     setIdeas((list) => [...list, idea]);

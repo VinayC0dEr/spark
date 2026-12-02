@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIdeas } from "./useIdeas";
+import Sort from "./Sort";
+import Garden from "./Garden";
 
 const dkey = (t) => {
   const d = new Date(t);
@@ -23,11 +25,13 @@ export default function App() {
   const [tag, setTag] = useState(null);
   const [dayId, setDayId] = useState(null);
   const [saved, setSaved] = useState(false);
+  const [screen, setScreen] = useState("ideas");
   const [msg, setMsg] = useState("");
   const boxRef = useRef(null);
   const fileRef = useRef(null);
 
-  const pool = useMemo(() => ideas.filter((i) => !i.done), [ideas]);
+  const pool = useMemo(() => ideas.filter((i) => !i.done && i.status !== "discarded"), [ideas]);
+  const inbox = ideas.filter((i) => (i.status || "inbox") === "inbox" && !i.done).length;
   const allTags = useMemo(() => [...new Set(ideas.flatMap((i) => i.tags))].sort(), [ideas]);
   const activeTag = allTags.includes(tag) ? tag : null;
 
@@ -75,6 +79,7 @@ export default function App() {
   };
 
   const rows = ideas
+    .filter((i) => i.status !== "discarded")
     .filter((i) => (view === "done" ? i.done : view === "pinned" ? i.pinned && !i.done : !i.done))
     .filter((i) => !activeTag || i.tags.includes(activeTag))
     .sort((a, b) => b.pinned - a.pinned || b.createdAt - a.createdAt);
@@ -120,6 +125,16 @@ export default function App() {
         </div>
       </header>
 
+      <div className="tabs nav">
+        {[["ideas", "Ideas"], ["sort", `Sort${inbox ? " (" + inbox + ")" : ""}`], ["garden", "Garden"]].map(([k, l]) => (
+          <button key={k} className={"tab" + (screen === k ? " on" : "")} onClick={() => setScreen(k)}>{l}</button>
+        ))}
+      </div>
+
+      {screen === "sort" && <Sort ideas={ideas} update={update} />}
+      {screen === "garden" && <Garden ideas={ideas} update={update} goSort={() => setScreen("sort")} />}
+
+      {screen === "ideas" && (<>
       <div className="cap">
         <textarea
           ref={boxRef}
@@ -215,6 +230,7 @@ export default function App() {
         <input ref={fileRef} type="file" accept="application/json" hidden onChange={importJson} />{" "}
         <span className="hint">{msg}</span>
       </div>
+      </>)}
     </main>
   );
 }
